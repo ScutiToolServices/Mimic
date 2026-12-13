@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Mimic Studio</title>
+  <link rel="stylesheet" href="studio/studio.css">
+</head>
+<body>
+  <svg class="sr-only" aria-hidden="true" focusable="false"><defs>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m0 0 -4 4m4-4 4 4M4 20h16"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></symbol>
+  </defs></svg>
+
+  <header class="top-bar">
+    <div class="brand">
+      <h1>Mimic</h1>
+      <p class="muted">Consented voice cloning studio</p>
+    </div>
+    <div class="auth-fields">
+      <div class="auth-field">
+        <label for="username">Username</label>
+        <input id="username" type="text" autocomplete="username" spellcheck="false">
+      </div>
+      <div class="auth-field">
+        <label for="token">Token</label>
+        <input id="token" type="password" autocomplete="off" aria-describedby="token-help">
+        <small id="token-help" class="muted">Held in this tab only, never stored.</small>
+      </div>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Studio pages">
+    <button type="button" id="create-tab" class="tab-button" role="tab" aria-controls="create-panel" aria-selected="true">Create Impersonator</button>
+    <button type="button" id="imitate-tab" class="tab-button" role="tab" aria-controls="imitate-panel" aria-selected="false" tabindex="-1">Do Imitation</button>
+  </div>
+
+  <main class="content">
+    <p id="global-error" class="error" role="alert" hidden></p>
+
+    <!-- ============ Create Impersonator ============ -->
+    <section id="create-panel" class="panel" role="tabpanel" aria-labelledby="create-tab" tabindex="0">
+      <h2 id="create-title">Create Impersonator</h2>
+      <p class="muted page-description">Make a private impersonator from a recording of one consenting speaker: 5&ndash;30 seconds with an exact transcript. Read the script aloud, or upload a file.</p>
+
+      <div class="columns">
+        <section class="workbench" aria-label="Recording and transcript">
+          <fieldset class="source">
+            <legend>Recording source</legend>
+            <div class="row">
+              <label><input type="radio" name="capture-mode" value="record" checked> Record</label>
+              <label><input type="radio" name="capture-mode" value="upload"> Upload</label>
+            </div>
+          </fieldset>
+
+          <!-- Record mode -->
+          <div id="record-box">
+            <div class="row script-row">
+              <p id="script-text" class="script">Loading a script&hellip;</p>
+              <button type="button" id="new-script">New script</button>
+            </div>
+            <div class="row record-row">
+              <button type="button" id="record-btn" class="primary"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><span>Start recording</span></button>
+              <button type="button" id="stop-btn" hidden>Stop</button>
+              <span id="record-clock" class="clock" role="timer" aria-live="off">0.0 s</span>
+            </div>
+            <div class="field">
+              <label><input type="checkbox" id="auto-stop" checked> Stop when I finish</label>
+            </div>
+            <div class="field">
+              <div class="progress-label"><span id="progress-text" class="muted">Progress</span><span id="progress-value" class="muted">0%</span></div>
+              <progress id="check-progress" max="100" value="0" aria-label="Script reading progress"></progress>
+            </div>
+            <p id="heard-text" class="muted result" role="status"></p>
+          </div>
+
+          <!-- Upload mode -->
+          <div id="upload-box" hidden>
+            <div class="field">
+              <label for="audio-file">Recording file</label>
+              <input id="audio-file" type="file" accept="audio/*">
+              <small class="muted">5&ndash;30 seconds of one speaker. The transcript is drafted automatically; edit it before saving.</small>
+            </div>
+            <p id="upload-status" class="muted result" role="status"></p>
+          </div>
+
+          <!-- Shared by both modes -->
+          <div class="field">
+            <label for="transcript">Transcript <span class="muted">(exactly what is said in the recording)</span></label>
+            <textarea id="transcript" rows="4" maxlength="2000" aria-describedby="transcript-help"></textarea>
+            <small id="transcript-help" class="muted">Edit any drafted text before saving; the copy matches it word for word.</small>
+          </div>
+          <div class="field">
+            <span class="play-label" id="preview-label">Playback</span>
+            <audio id="preview" controls preload="metadata" aria-labelledby="preview-label"></audio>
+          </div>
+        </section>
+
+        <section class="workbench" aria-label="Name, consent and save">
+          <div class="field">
+            <label for="impersonator-name">Impersonator name</label>
+            <input id="impersonator-name" type="text" maxlength="20" autocomplete="off" spellcheck="false"
+                   required pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,19}" aria-describedby="name-help">
+            <small id="name-help" class="muted">1&ndash;20 characters: letters, digits, _ . - (starts with a letter or digit).</small>
+          </div>
+          <div class="field">
+            <label><input type="checkbox" id="consent"> The speaker agreed to have their voice copied</label>
+          </div>
+          <div class="row">
+            <button type="button" id="save-btn" class="primary">Save impersonator</button>
+          </div>
+          <p id="save-status" class="result" role="status"></p>
+        </section>
+      </div>
+
+      <section class="section" aria-labelledby="voices-title">
+        <div class="section-heading">
+          <h3 id="voices-title">Your impersonators</h3>
+          <button type="button" id="refresh-voices" class="small">Refresh</button>
+        </div>
+        <p class="muted">Presets are built in. Yours are private to this username.</p>
+        <p id="voices-empty" class="muted empty-note" hidden>No impersonators yet. Record or upload a voice above.</p>
+        <ul id="voices-list" class="voices"></ul>
+      </section>
+    </section>
+
+    <!-- ============ Do Imitation ============ -->
+    <section id="imitate-panel" class="panel" role="tabpanel" aria-labelledby="imitate-tab" tabindex="0" hidden>
+      <h2 id="imitate-title">Do Imitation</h2>
+      <p class="muted page-description">Pick an impersonator, give the words, and the service generates the speech in that voice. Generation can take minutes.</p>
+
+      <div class="columns">
+        <section class="workbench" aria-label="Voice and text">
+          <div class="field">
+            <label for="voice-select">Impersonator</label>
+            <select id="voice-select">
+              <option value="">Loading&hellip;</option>
+            </select>
+          </div>
+
+          <fieldset class="source">
+            <legend>Words</legend>
+            <div class="row">
+              <label><input type="radio" name="text-source" value="random" checked> Random</label>
+              <label><input type="radio" name="text-source" value="record"> Record</label>
+              <label><input type="radio" name="text-source" value="type"> Type</label>
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <div class="row text-row">
+              <label for="speak-text" class="sr-only">Text to speak</label>
+              <textarea id="speak-text" rows="4"></textarea>
+              <button type="button" id="dice-btn" class="small" aria-label="Insert a random script">Random</button>
+            </div>
+          </div>
+
+          <!-- Record pane for the imitation text -->
+          <div id="imit-record-box" hidden>
+            <div class="row script-row">
+              <p id="imit-script-text" class="script">Loading a script&hellip;</p>
+              <button type="button" id="imit-new-script">New script</button>
+            </div>
+            <div class="row record-row">
+              <button type="button" id="imit-record-btn" class="primary"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><span>Start recording</span></button>
+              <button type="button" id="imit-stop-btn" hidden>Stop</button>
+              <span id="imit-record-clock" class="clock" role="timer" aria-live="off">0.0 s</span>
+            </div>
+            <p id="imit-record-status" class="muted result" role="status"></p>
+          </div>
+          <p id="type-note" class="muted" hidden>Type or paste the words to speak.</p>
+
+          <div class="row record-row">
+            <button type="button" id="speak-btn" class="primary"><svg class="icon" aria-hidden="true"><use href="#i-bolt"/></svg><span>Speak</span></button>
+            <button type="button" id="speak-cancel" hidden>Cancel</button>
+            <span id="speak-clock" class="clock" role="timer" aria-live="off" hidden>0 s</span>
+          </div>
+          <p id="speak-status" class="result" role="status"></p>
+        </section>
+
+        <section class="workbench" aria-label="Result" id="result-box" hidden>
+          <h3>Result</h3>
+          <p id="result-meta" class="muted"></p>
+          <div class="field">
+            <audio id="result-audio" controls preload="metadata"></audio>
+          </div>
+          <a id="result-download" class="download" download>Download MP3</a>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ Delete confirm ============ -->
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-text">
+    <form method="dialog" id="delete-form">
+      <h2 id="delete-title">Delete impersonator</h2>
+      <p id="delete-text"></p>
+      <div class="row">
+        <button type="button" class="primary" id="delete-confirm">Delete</button>
+        <button type="button" id="delete-cancel" autofocus>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="studio/studio.js"></script>
+</body>
+</html>

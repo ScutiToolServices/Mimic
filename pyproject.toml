@@ -1,13 +1,25 @@
 [project]
-name = "mimic"
-version = "1.0.0"
-description = "Owner-scoped consent-based voice cloning MCP service for Citadel and Ember"
-requires-python = ">=3.11"
-dependencies = ["mcp==1.28.0", "pydantic==2.13.4", "uvicorn==0.49.0", "python-dotenv==1.2.2", "httpx>=0.27"]
+name = "scuti-mimic"
+version = "2.0.0"
+description = "Consent-based voice impersonation as a library"
+requires-python = ">=3.12"
+dependencies = ["httpx>=0.27"]
 
 [project.optional-dependencies]
-# reference clean-up (src/refclean.py, src/voicegate.py); `uv sync --extra voice`
-voice = ["numpy>=1.26", "onnxruntime>=1.18"]
+builtin = [
+    "scuti-stt-whisper @ https://github.com/ScutiModelLibraries/scuti_stt_whisper/archive/8c656ac90ebc7bfda84953d1280dedca4628cc0a.tar.gz",
+    "scuti-tts-audio8 @ https://github.com/ScutiModelLibraries/scuti_tts_audio8/archive/831cdcbb75f7c95863e4a7f46967382b73750e2b.tar.gz",
+    "torch==2.7.1",
+    "torchaudio==2.7.1",
+]
+service = [
+    "scuti-tool-common @ https://github.com/ScutiToolServices/ToolCommon/archive/a2700680b7139393b28e45299ecfeb0d8eb99e81.tar.gz",
+    "mcp==1.28.0",
+    "pydantic==2.13.4",
+    "uvicorn==0.49.0",
+    "python-dotenv==1.2.2",
+    "starlette",
+]
 
 [dependency-groups]
 dev = ["pytest>=8.0", "pytest-asyncio>=0.24"]
@@ -16,10 +28,24 @@ dev = ["pytest>=8.0", "pytest-asyncio>=0.24"]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[tool.hatch.metadata]
+allow-direct-references = true
+
 [tool.hatch.build.targets.wheel]
-packages = ["src"]
+packages = ["src/scuti_mimic"]
+
+[project.scripts]
+mimic = "scuti_mimic.service.run:main"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
-asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["."]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu126" }
+torchaudio = { index = "pytorch-cu126" }
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
