@@ -1,6 +1,6 @@
 # Mimic: Docker on this PC
 
-Needs Docker with Compose v2 and the `citadel_core` network (`docker network create citadel_core`).
+Needs Docker with Compose v2.
 
 ## Settings
 
