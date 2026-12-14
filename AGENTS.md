@@ -8,7 +8,7 @@ This file is the instruction file. `CLAUDE.md` only imports `@AGENTS.md`.
 
 ## Commands
 
-- Windows: set `UV_CACHE_DIR=D:/User/.uv-cache`.
+- Windows: set `UV_CACHE_DIR=D:/.uv-cache`.
 - Install: `uv sync --extra service` (add `--extra builtin` for the local models).
 - Test: `uv run --no-sync pytest -q` (fake models, real ffmpeg).
 - Run: `run.bat run`, or `python -m scuti_mimic.service --dotenv`.
