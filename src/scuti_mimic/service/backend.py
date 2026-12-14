@@ -5,7 +5,7 @@ import asyncio
 from collections.abc import Callable
 from pathlib import Path
 
-from scuti_mimic import Audio8Cloner, HttpCloner, HttpTranscriber, WhisperTranscriber
+from scuti_mimic import Audio8Cloner, HttpCloner, HttpTranscriber, OpenAITranscriber, WhisperTranscriber
 from scuti_tool_common.admin import Backends, ProbeError
 
 from .config import Settings
@@ -13,6 +13,7 @@ from .config import Settings
 
 SPEECH_SLOT = "speech"
 TRANSCRIPTION_SLOT = "transcription"
+TRANSCRIPTION_APIS = ("localrouter", "openai")
 _ADDRESS_HINT = "http://127.0.0.1:29656"
 _MODELS_DIR = Path("models")
 
@@ -62,7 +63,7 @@ class MimicSelection:
         self._lock = asyncio.Lock()
         self._current_mimic: tuple[tuple, object] | None = None
 
-    def _make_mimic(self, speech_remote, transcription_remote, limits):
+    def _make_mimic(self, speech_remote, transcription_remote, limits, provider=("localrouter", "")):
         max_bytes, max_chars, max_voices, timeout_s = limits
         cloner = None
         if speech_remote is not None:
@@ -73,7 +74,9 @@ class MimicSelection:
         transcriber = None
         if transcription_remote is not None:
             url, token = transcription_remote
-            transcriber = HttpTranscriber(url, token=token)
+            api, model = provider
+            transcriber = (OpenAITranscriber(model, token, url) if api == "openai"
+                           else HttpTranscriber(url, token=token))
         else:
             transcriber = WhisperTranscriber(str(self._models_dir / "whisper"))
         from scuti_mimic import Mimic
@@ -97,10 +100,11 @@ class MimicSelection:
         async with self._lock:
             speech_remote, transcription_remote = await self._backends.call(self._addresses)
             limits = await asyncio.to_thread(self._limits)
-            config_key = (speech_remote, transcription_remote, limits)
+            provider = await self._backends.call(self._backends.provider, TRANSCRIPTION_SLOT)
+            config_key = (speech_remote, transcription_remote, limits, provider)
             if self._current_mimic is None or self._current_mimic[0] != config_key:
                 await self._close_current()
-                self._current_mimic = (config_key, self._make_mimic(speech_remote, transcription_remote, limits))
+                self._current_mimic = (config_key, self._make_mimic(speech_remote, transcription_remote, limits, provider))
             return self._current_mimic[1], speech_remote is not None, transcription_remote is not None
 
     def _addresses(self):

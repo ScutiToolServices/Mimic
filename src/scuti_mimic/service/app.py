@@ -25,7 +25,10 @@ from scuti_tool_common.tokens import TokenStore
 
 from scuti_mimic import AlreadyExists, EngineFailed, InvalidInput, NotFound, QuotaExceeded
 
-from .backend import MimicSelection, SPEECH_SLOT, TRANSCRIPTION_SLOT, _ADDRESS_HINT, probe_speech, probe_transcription
+from .backend import (
+    MimicSelection, SPEECH_SLOT, TRANSCRIPTION_APIS, TRANSCRIPTION_SLOT, _ADDRESS_HINT,
+    probe_speech, probe_transcription,
+)
 from .config import Settings
 from .contract import (
     CloneResult,
@@ -413,8 +416,8 @@ def build_app(
                      "Empty runs the built-in Audio8 model (weights in the data folder's models/audio8). Or a "
                      "LocalRouter (or compatible) address.", probe_speech, _ADDRESS_HINT, local=True),
                 Slot(TRANSCRIPTION_SLOT, "Transcription",
-                     "Empty runs the built-in Whisper model. Or a LocalRouter (or compatible) address.",
-                     probe_transcription, _ADDRESS_HINT, local=True),
+                     "Empty runs the built-in Whisper model. Or a LocalRouter (or compatible) or OpenAI.",
+                     probe_transcription, _ADDRESS_HINT, local=True, apis=TRANSCRIPTION_APIS),
             ],
             download=download_builtin,
             config=config,

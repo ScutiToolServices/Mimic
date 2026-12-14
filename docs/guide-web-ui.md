@@ -13,7 +13,7 @@ Check the transcript, name it, confirm the speaker agreed, and save. Your impers
 ## Admin (`/admin/`)
 
 Shown only when `SERVICE_ADMIN_PASSWORD` is set. It has caller tokens, the two model slots (empty runs the built-in;
-an address such as `http://127.0.0.1:29656` uses LocalRouter), **Download** for built-in weights, settings and usage.
+an address such as `http://127.0.0.1:29656` uses LocalRouter), OpenAI can take over speech to text only, with a model name; **Download** for built-in weights, settings and usage.
 
 | Setting | Default |
 |---|---|
