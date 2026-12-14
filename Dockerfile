@@ -12,12 +12,12 @@ ARG BUILTIN=1
 RUN set -e; \
   EXTRA_ARGS="--extra service"; \
   if [ "$BUILTIN" = "1" ]; then EXTRA_ARGS="$EXTRA_ARGS --extra builtin"; fi; \
-  uv sync --frozen --no-dev --no-install-project $EXTRA_ARGS
+  uv sync --frozen --no-dev --no-cache --no-install-project $EXTRA_ARGS
 COPY src ./src
 RUN set -e; \
   EXTRA_ARGS="--extra service"; \
   if [ "$BUILTIN" = "1" ]; then EXTRA_ARGS="$EXTRA_ARGS --extra builtin"; fi; \
-  uv sync --frozen --no-dev --no-editable $EXTRA_ARGS
+  uv sync --frozen --no-dev --no-cache --no-editable $EXTRA_ARGS
 
 EXPOSE 29404
 # No model weights in the image: the Download button pulls the built-ins into the /data volume.
