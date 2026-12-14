@@ -12,7 +12,7 @@ Mimic stores that statement with the recording; it cannot check it. All output i
 | Job | Built-in (default) | Or connect |
 |---|---|---|
 | Voice cloning | Audio8-TTS-Realistic-Air (needs an NVIDIA GPU) | LocalRouter or a compatible `/v1/audio/speech` |
-| Speech to text | Whisper base.en (CPU, English) | LocalRouter or a compatible `/v1/audio/transcriptions` |
+| Speech to text | Whisper base.en (CPU, English) | LocalRouter or a compatible `/v1/audio/transcriptions`, or OpenAI |
 
 Built-in weights are never downloaded on their own. Press **Download** on the admin page, or call `Mimic.download()`.
 

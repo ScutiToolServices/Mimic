@@ -1602,7 +1602,7 @@ requires-dist = [
     { name = "pydantic", marker = "extra == 'service'", specifier = "==2.13.4" },
     { name = "python-dotenv", marker = "extra == 'service'", specifier = "==1.2.2" },
     { name = "scuti-stt-whisper", marker = "extra == 'builtin'", url = "https://github.com/ScutiModelLibraries/scuti_stt_whisper/archive/8c656ac90ebc7bfda84953d1280dedca4628cc0a.tar.gz" },
-    { name = "scuti-tool-common", marker = "extra == 'service'", url = "https://github.com/ScutiToolServices/ToolCommon/archive/a2700680b7139393b28e45299ecfeb0d8eb99e81.tar.gz" },
+    { name = "scuti-tool-common", marker = "extra == 'service'", url = "https://github.com/ScutiToolServices/ToolCommon/archive/213d7f674757e5666b5cdf7f0b34a7f2df50d3b3.tar.gz" },
     { name = "scuti-tts-audio8", marker = "extra == 'builtin'", url = "https://github.com/ScutiModelLibraries/scuti_tts_audio8/archive/831cdcbb75f7c95863e4a7f46967382b73750e2b.tar.gz" },
     { name = "starlette", marker = "extra == 'service'" },
     { name = "torch", marker = "extra == 'builtin'", specifier = "==2.7.1", index = "https://download.pytorch.org/whl/cu126" },
@@ -1640,14 +1640,14 @@ requires-dist = [
 [[package]]
 name = "scuti-tool-common"
 version = "0.1.0"
-source = { url = "https://github.com/ScutiToolServices/ToolCommon/archive/a2700680b7139393b28e45299ecfeb0d8eb99e81.tar.gz" }
+source = { url = "https://github.com/ScutiToolServices/ToolCommon/archive/213d7f674757e5666b5cdf7f0b34a7f2df50d3b3.tar.gz" }
 dependencies = [
     { name = "httpx" },
     { name = "mcp" },
     { name = "pydantic" },
     { name = "python-dotenv" },
 ]
-sdist = { hash = "sha256:dbdc4626a1c5c9539d8c4a782d870e158af67c82b6ab792381979872a997016b" }
+sdist = { hash = "sha256:d3305c5e8a88a4bc510f9693802f7207fa4ffb1802a76ad9218e90e40c2f0f74" }
 
 [package.metadata]
 requires-dist = [

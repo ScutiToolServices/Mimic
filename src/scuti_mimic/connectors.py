@@ -9,6 +9,7 @@ import json
 import time
 from pathlib import Path
 from typing import Any, Protocol
+from urllib.parse import quote
 
 import httpx
 
@@ -196,6 +197,9 @@ class HttpTranscriber(_HttpBase):
     ) -> None:
         super().__init__(url, token, timeout_s=timeout_s, client=client)
 
+    def _fields(self) -> dict:
+        return {"response_format": "json"}
+
     async def transcribe(self, wav: bytes) -> str:
         """POST *wav* as multipart ``file`` to ``{url}/v1/audio/transcriptions``."""
         own = self._client is None
@@ -205,7 +209,7 @@ class HttpTranscriber(_HttpBase):
                 http,
                 "POST",
                 "/v1/audio/transcriptions",
-                data={"response_format": "json"},
+                data=self._fields(),
                 files={"file": ("audio.wav", wav, "audio/wav")},
             )
         finally:
@@ -227,6 +231,40 @@ class HttpTranscriber(_HttpBase):
         if not isinstance(text, str):
             raise EngineFailed("The transcription service sent an unreadable reply.")
         return text
+
+
+class OpenAITranscriber(HttpTranscriber):
+    """Transcription by OpenAI with the model you name."""
+
+    def __init__(
+        self,
+        model: str,
+        token: str,
+        url: str = "",
+        *,
+        timeout_s: float = 110,
+        client: httpx.AsyncClient | None = None,
+    ) -> None:
+        super().__init__(url or "https://api.openai.com", token, timeout_s=timeout_s, client=client)
+        self._name = model
+
+    def _fields(self) -> dict:
+        return {"model": self._name, "response_format": "json"}
+
+    async def model(self) -> str:
+        """The configured model, checked with OpenAI at most every 30 s."""
+        if self._model is None or time.monotonic() - self._model_at >= _MODELS_TTL_S:
+            own = self._client is None
+            http = self._client if self._client is not None else self._new_client()
+            try:
+                await self._request(http, "GET", f"/v1/models/{quote(self._name, safe='')}")
+            except InvalidInput as error:
+                raise EngineFailed("The model could not be read.") from error
+            finally:
+                if own:
+                    await http.aclose()
+            self._model, self._model_at = self._name, time.monotonic()
+        return self._name
 
 
 class HttpCloner(_HttpBase):

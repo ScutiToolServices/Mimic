@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Speech to text can also use OpenAI: choose the API and a model name on the Model connections page. Voice cloning stays built-in or LocalRouter.
+
 ## 2.0.0
 
 - The Docker image no longer holds uv's download cache, so it is smaller.
