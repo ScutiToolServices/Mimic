@@ -1,6 +1,23 @@
 # Changelog
 
-## Unreleased
+## 2.0.0
+
+- The Docker image no longer holds uv's download cache, so it is smaller.
+
+### Package and service
+
+Mimic is rebuilt. Breaking changes:
+
+- New package `scuti_mimic`; the service is `python -m scuti_mimic.service`.
+- Runs its own built-in models (Audio8 for cloning on an NVIDIA GPU, Whisper for speech to text), or LocalRouter. The
+  KittenTTS 2 slot, the model admin password, clone presets, `normalize`, `seed` and the reference voice gate are gone.
+- New studio page at `/studio`: record or upload a voice, check the reading, speak and download.
+- New routes `/api/script`, `/api/transcribe`, `/api/check`; `/api/speak` returns `{file_id, voice, duration_s, size_bytes, message}`.
+- Admin page, tokens and settings come from ToolCommon. `SERVICE_TIMEOUT_SECONDS` is now `SERVICE_TIMEOUT_S`.
+- Docker publishes on `0.0.0.0` by default; a `BUILTIN` build argument and `docker-compose.gpu.yml` are new.
+- Releases ship a wheel and a service ZIP.
+
+## Before 2.0.0
 
 ### Neutral dark theme
 

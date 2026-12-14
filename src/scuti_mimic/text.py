@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from src.errors import TextRejected
+from .errors import InvalidInput
 
 _FENCE = re.compile(r"```.*?```", re.S)
 _LINK = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
@@ -15,6 +15,7 @@ _SPACE = re.compile(r"\s+")
 
 
 def prepare(text: str, max_chars: int) -> str:
+    """Strip Markdown and collapse whitespace; raise ``InvalidInput`` over limits."""
     cleaned = _FENCE.sub(" ", text)
     cleaned = _LINK.sub(r"\1", cleaned)
     cleaned = _INLINE_CODE.sub(r"\1", cleaned)
@@ -22,7 +23,7 @@ def prepare(text: str, max_chars: int) -> str:
     cleaned = _EMPHASIS.sub("", cleaned)
     cleaned = _SPACE.sub(" ", cleaned).strip()
     if not cleaned:
-        raise TextRejected("There is no speakable text.")
+        raise InvalidInput("There is no speakable text.")
     if len(cleaned) > max_chars:
-        raise TextRejected(f"The text is {len(cleaned)} characters; the limit is {max_chars}.")
+        raise InvalidInput(f"The text is {len(cleaned)} characters; the limit is {max_chars}.")
     return cleaned

@@ -1,44 +1,50 @@
 # Mimic: Docker on this PC
 
-Run Mimic in Docker Desktop on the machine you work on, so Armory and ember_api on it can reach it.
-
-## Requirements
-
-- Docker with Compose v2.
-- A running TTS_Kitten2_Model service, a speech token for Mimic, and that model's admin password (used only for voice upload and delete). TTS_Audio8_Model the same way if you clone voices with `model: "audio8"`.
-- The external `citadel_core` network, so Armory and ember_api can reach Mimic.
+Needs Docker with Compose v2 and the `citadel_core` network (`docker network create citadel_core`).
 
 ## Settings
 
-In `.env` next to `docker-compose.yml` (copy `.env.example`; fill it by hand, never commit it):
+`.env` beside `docker-compose.yml` (copy `.env.example`) holds only what the admin page cannot change:
 
 | Variable | Default | Effect |
 |---|---|---|
-| `SERVICE_HOST` / `SERVICE_PORT` | `127.0.0.1` / `29404` | Listen address (Compose sets the host itself). |
-| `SERVICE_BIND` | `127.0.0.1` | Docker only: the address the published port listens on. Widen it only on purpose. |
-| `SERVICE_ADMIN_PASSWORD` | empty | Unlocks `/admin/`, where you make the callers' tokens, and turns token checks on for `/mcp` and `/api/*`. Required when `SERVICE_HOST` is not loopback. Empty = no page and no checks (loopback only). |
+| `SERVICE_ADMIN_PASSWORD` | empty | Unlocks `/admin/` and turns token checks on. Required for Docker and any non-loopback address. |
+| `SERVICE_HOST` / `SERVICE_PORT` | `127.0.0.1` / `29404` | Listen address outside Docker. |
+| `SERVICE_BIND` | `0.0.0.0` | Docker only: address the port is published on. A loopback value hides it from ServiceHub. |
+| `BUILTIN` | `1` | Docker only: `0` leaves the built-in models (and PyTorch) out of the image. |
 
-Everything else (limits, timeout, data folder, model addresses and tokens) is set on the admin page. See `docs/guide-web-ui.md`.
+Limits, timeout, storage, data folder and model addresses are set on the admin page.
 
 ## Start
 
+With an NVIDIA GPU (needed for the built-in voice model):
+
 ```bash
-docker compose up -d --build
-curl http://127.0.0.1:29404/health
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d --build
 ```
 
-Then open `/admin/` and save a connection to each model service under **Model services**, pressing **Test connection**. The address must be reachable from the container: `127.0.0.1` inside it is not the host or a sibling service, so join the model's network or use a host address. Run one replica and one worker per data volume (`mimic_data`). The health check does not call the model.
+Without one, set `BUILTIN=0` or keep it and only connect voice cloning elsewhere:
+
+```bash
+docker compose up -d --build
+```
+
+Then open `/admin/`, press **Download** for the built-ins or save model addresses, and make a token per caller. From
+inside the container a server on this PC is `http://host.docker.internal:<port>`, not `127.0.0.1`.
+
+Open the studio at `http://127.0.0.1:29404/studio`. The microphone only works on `localhost` or https.
 
 ## Updating
 
-`docker compose up -d --build`. Settings, saved connections, voices and audio live in the data volume and survive it. Reverse proxies, Armory and HTTP clients must allow slow CPU jobs (the model timeout defaults to 7200 s). MCP sessions must stay on one process. Do not retry speech automatically in a proxy: unseeded generation makes fresh audio and repeats expensive work. Retry an incomplete clone or delete by name after the upstream problem is fixed.
+`docker compose up -d --build` (add the GPU file as before). Voices, audio, weights and settings stay in the
+`mimic_data` volume.
 
 ## Problems
 
 | Symptom | Likely cause |
 |---|---|
-| Calls fail with "Save a connection" | No model service connection is saved on the admin page for that voice's model. |
-| 401 from the model | The speech token is wrong, or its projects list lacks the cloned voice's exact model name (see the README's token steps). |
-| Clone or delete is refused | The model admin password saved on the admin page is wrong. |
-| 413 | Stored audio is over the per-user quota. |
-| The service refuses to start | `SERVICE_HOST` is not loopback and `SERVICE_ADMIN_PASSWORD` is empty. |
+| "needs an NVIDIA GPU" | Started without `docker-compose.gpu.yml`, or no GPU. Connect voice cloning elsewhere. |
+| "weights are missing" | Press **Download** on the admin page. |
+| 401 | No token, a wrong token, or no `X-Requester-Username`. |
+| No microphone in the studio | Plain http on another host, or framed without permission. Upload a file instead. |
+| Refuses to start | Non-loopback address with no `SERVICE_ADMIN_PASSWORD`. |

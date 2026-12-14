@@ -1,4 +1,4 @@
-"""Environment defaults; saved non-secret admin options override them."""
+"""Mimic settings, read from the environment (and optional local dotenv files)."""
 from __future__ import annotations
 
 import json
@@ -8,7 +8,6 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 
-PROJECT_DIR = Path(__file__).resolve().parent.parent
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
@@ -16,23 +15,32 @@ LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 class Settings:
     host: str = "127.0.0.1"
     port: int = 29404
-    admin_password: str = ""
-    data_dir: Path = PROJECT_DIR / ".data"
+    data_dir: Path = Path(".data")
     config_dir: Path | None = None  # set when the data folder was moved: the folder that keeps settings.json
-    timeout_seconds: int = 7200
-    max_chars: int = 5000
-    ttl_seconds: int = 86400
-    quota_bytes: int = 200 * 1024 * 1024
     ffmpeg: str = "ffmpeg"
-    # Reference clean-up: keep only the dominant voice of a clone reference. Needs data_dir/voice/speaker.onnx; off without it.
-    voice_gate: bool = False
-    voice_gate_threshold: float = 0.4
+    max_bytes: int = 20 * 1024 * 1024
+    max_chars: int = 5000
+    timeout_s: int = 1800
+    ttl_hours: int = 24
+    quota_bytes: int = 200 * 1024 * 1024
+    max_voices: int = 50
+    max_jobs: int = 4
+    # Unlocks /admin/ (settings page). Empty = the page is off and settings stay as the environment set them.
+    admin_password: str = ""
 
-    def __post_init__(self):
-        if not 1 <= self.port <= 65535 or not 1 <= self.max_chars <= 5000:
-            raise ValueError("Invalid port or text limit.")
-        if min(self.timeout_seconds, self.ttl_seconds, self.quota_bytes) <= 0:
-            raise ValueError("Timeout, retention and quota must be positive.")
+    def __post_init__(self) -> None:
+        bounds = {
+            "max_bytes": (104857, 1024 * 1024 * 1024),
+            "max_chars": (1, 100000),
+            "timeout_s": (1, 7200),
+            "ttl_hours": (1, 8760),
+            "quota_bytes": (1024 * 1024, 100000 * 1024 * 1024),
+            "max_voices": (1, 500),
+            "max_jobs": (1, 32),
+        }
+        for field, (minimum, maximum) in bounds.items():
+            if not minimum <= getattr(self, field) <= maximum:
+                raise ValueError(f"Invalid Mimic setting: {field} is outside the supported range.")
 
     @property
     def state_dir(self) -> Path:
@@ -40,37 +48,32 @@ class Settings:
         return self.config_dir or self.data_dir
 
     @property
-    def voice_dir(self) -> Path:
-        return self.data_dir / "voice"
-
-    @property
-    def audio_dir(self) -> Path:
-        return self.data_dir / "audio"
-
-    @property
     def exposed_without_auth(self) -> bool:
-        """Listening beyond loopback with no admin password means no tokens, so anything that can reach the port could call every tool."""
+        """Listening beyond loopback with no admin password means no tokens, so anything that can reach the port
+        could call every tool."""
         return not self.admin_password.strip() and self.host not in LOOPBACK_HOSTS
 
 
 def _from_environment() -> Settings:
     env = os.environ.get
     return Settings(
-        host=env("SERVICE_HOST", "127.0.0.1"), port=int(env("SERVICE_PORT", "29404")),
-        admin_password=env("SERVICE_ADMIN_PASSWORD", ""),
-        data_dir=Path(env("SERVICE_DATA_DIR") or PROJECT_DIR / ".data"),
-        timeout_seconds=int(env("SERVICE_TIMEOUT_SECONDS", "7200")),
-        max_chars=int(env("SERVICE_MAX_CHARS", "5000")),
-        ttl_seconds=int(env("SERVICE_TTL_HOURS", "24")) * 3600,
-        quota_bytes=int(env("SERVICE_QUOTA_MB", "200")) * 1024 * 1024,
+        host=env("SERVICE_HOST", "127.0.0.1"),
+        port=int(env("SERVICE_PORT", "29404")),
+        data_dir=Path(env("SERVICE_DATA_DIR") or ".data"),
         ffmpeg=env("SERVICE_FFMPEG", "ffmpeg"),
-        voice_gate=env("SERVICE_VOICE_GATE", "").strip().lower() in ("1", "true", "yes", "on"),
-        voice_gate_threshold=float(env("SERVICE_VOICE_GATE_THRESHOLD", "0.4")),
+        max_bytes=int(env("SERVICE_MAX_UPLOAD_MB", "20")) * 1024 * 1024,
+        max_chars=int(env("SERVICE_MAX_CHARS", "5000")),
+        timeout_s=int(env("SERVICE_TIMEOUT_S", "1800")),
+        ttl_hours=int(env("SERVICE_TTL_HOURS", "24")),
+        quota_bytes=int(env("SERVICE_QUOTA_MB", "200")) * 1024 * 1024,
+        max_voices=int(env("SERVICE_MAX_VOICES", "50")),
+        max_jobs=int(env("SERVICE_MAX_JOBS", "4")),
+        admin_password=env("SERVICE_ADMIN_PASSWORD", ""),
     )
 
 
 def with_saved_data_path(settings: Settings) -> Settings:
-    """The admin page's "Data folder" setting moves stored data (audio, uploads, voices, results) to another folder.
+    """The admin page's "Data folder" setting moves stored data (voices and generated MP3) to another folder.
     It is read once, here at start. Settings and saved model connections stay in the first folder, which is where this
     value is saved. A folder that cannot be written is ignored."""
     try:
@@ -81,7 +84,7 @@ def with_saved_data_path(settings: Settings) -> Settings:
         return settings
     target = Path(saved.strip()).expanduser()
     if not target.is_absolute():
-        target = PROJECT_DIR / target
+        target = Path.cwd() / target
     try:
         target.mkdir(parents=True, exist_ok=True)
         probe = target / ".write-test"
