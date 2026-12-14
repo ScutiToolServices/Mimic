@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.0.0
 
-### 2.0.0: package and service
+- The Docker image no longer holds uv's download cache, so it is smaller.
+
+### Package and service
 
 Mimic is rebuilt. Breaking changes:
 
