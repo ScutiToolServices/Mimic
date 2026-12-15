@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The voice name and recording fields in the playground describe what to enter (shown once the shared admin page is updated).
+
 ## 2.1.0
 
 - Speech to text can also use OpenAI: choose the API and a model name on the Model connections page. Voice cloning stays built-in or LocalRouter.

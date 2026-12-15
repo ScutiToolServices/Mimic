@@ -71,8 +71,9 @@ PLAYGROUND = {"operations": [{
     "fields": [
         {"key": "X-Requester-Username", "label": "Requester username", "type": "text", "location": "header",
          "required": True, "default": "playground"},
-        {"key": "name", "label": "Voice name", "type": "text", "required": True},
-        {"key": "audio", "label": "Recording (base64 WAV, 5-30 s)", "type": "textarea", "required": True},
+        {"key": "name", "label": "Voice name", "type": "text", "required": True, "placeholder": "e.g. demo voice"},
+        {"key": "audio", "label": "Recording (base64 WAV, 5-30 s)", "type": "textarea", "required": True,
+         "placeholder": "Base64 of a 5 to 30 second WAV file"},
         {"key": "consent", "label": "Speaker consented", "type": "checkbox", "required": True},
         {"key": "transcript", "label": "Transcript (drafted if blank)", "type": "textarea", "required": False},
     ],
