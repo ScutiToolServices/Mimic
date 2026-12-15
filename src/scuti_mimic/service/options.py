@@ -34,10 +34,10 @@ def schema(base: Settings) -> list[Setting]:
     ]
 
 
-def make_config(base: Settings) -> Config | None:
-    """None, so nothing is changeable at run time, unless SERVICE_ADMIN_PASSWORD is set."""
-    return Config(base.state_dir / "settings.json", schema(base)) if base.admin_password else None
+def make_config(base: Settings) -> Config:
+    """The saved runtime settings, always on: the admin page edits them."""
+    return Config(base.state_dir / "settings.json", schema(base))
 
 
-def live(base: Settings, config: Config | None):
-    return LiveSettings(base, config, FIELDS) if config else base
+def live(base: Settings, config: Config):
+    return LiveSettings(base, config, FIELDS)

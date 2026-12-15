@@ -17,6 +17,8 @@ docker compose up -d --build
 Add `-f docker-compose.yml -f docker-compose.gpu.yml` when it has an NVIDIA GPU. Settings are listed in
 [guide-docker-same-device.md](guide-docker-same-device.md#settings).
 
+Complete [admin setup](guide-web-ui.md#admin-setup) with the code from the container log.
+
 ## Updating
 
 `git pull`, then the same `docker compose` command.
