@@ -15,6 +15,7 @@ This file is the instruction file. `CLAUDE.md` only imports `@AGENTS.md`.
 
 ## Rules
 
+- First-run admin setup requires the code from the startup log. Keep `/api` and `/mcp` closed until setup completes, then require caller tokens even on loopback. `reset-password` must use the same state folder as the service.
 - Follow the `tool-service-build` skill. Shared admin, tokens, runtime and identity come from ToolCommon; never copy them.
 - The package never imports the service, ToolCommon or a web server, and imports torch and faster-whisper only inside
   methods. The service holds no tool logic.

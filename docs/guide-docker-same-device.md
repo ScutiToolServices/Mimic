@@ -4,7 +4,7 @@ Needs Docker with Compose v2.
 
 ## Settings
 
-`.env` beside `docker-compose.yml` (copy `.env.example`) holds only what the admin page cannot change:
+For optional startup overrides, copy `.env.example` to `.env` beside `docker-compose.yml`:
 
 | Variable | Default | Effect |
 |---|---|---|
@@ -28,7 +28,7 @@ Without one, set `BUILTIN=0` or keep it and only connect voice cloning elsewhere
 docker compose up -d --build
 ```
 
-Then open `/admin/`, press **Download** for the built-ins or save model addresses, and make a token per caller. From
+Complete [admin setup](guide-web-ui.md#admin-setup), then press **Download** for the built-ins or save model addresses, and make a token per caller. From
 inside the container a server on this PC is `http://host.docker.internal:<port>`, not `127.0.0.1`.
 
 Open the studio at `http://127.0.0.1:29404/studio`. The microphone only works on `localhost` or https.
@@ -44,6 +44,7 @@ Open the studio at `http://127.0.0.1:29404/studio`. The microphone only works on
 |---|---|
 | "needs an NVIDIA GPU" | Started without `docker-compose.gpu.yml`, or no GPU. Connect voice cloning elsewhere. |
 | "weights are missing" | Press **Download** on the admin page. |
+| 403 on `/api` or `/mcp` | Complete [admin setup](guide-web-ui.md#admin-setup) first. |
 | 401 | No token, a wrong token, or no `X-Requester-Username`. |
 | No microphone in the studio | Plain http on another host, or framed without permission. Upload a file instead. |
 | Every call answers 403 | First-run setup is not done. Open `/admin/`, enter the setup code from the startup log and choose an admin password. |
