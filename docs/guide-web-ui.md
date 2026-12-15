@@ -28,7 +28,7 @@ Check the transcript, name it, confirm the speaker agreed, and save. Your impers
 
 ## Admin (`/admin/`)
 
-On first run, enter the setup code from the startup log and choose an admin password. It has caller tokens, the two model slots (empty runs the built-in;
+The admin page has caller tokens, the two model slots (empty runs the built-in;
 an address such as `http://127.0.0.1:29656` uses LocalRouter), OpenAI can take over speech to text only, with a model name; **Download** for built-in weights, settings and usage.
 
 | Setting | Default |

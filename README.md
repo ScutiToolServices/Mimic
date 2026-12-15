@@ -27,7 +27,7 @@ run.bat
 Choose **Run here** (or `run.bat run`). The builtin extra pulls PyTorch with CUDA, several GB on first run. Then open:
 
 - Studio: `http://127.0.0.1:29404/studio` (make impersonators, speak with them)
-- Admin: `http://127.0.0.1:29404/admin/` (first run: enter the setup code from the startup log and choose a password)
+- Admin: `http://127.0.0.1:29404/admin/` (see [admin setup](docs/guide-web-ui.md#admin-setup) for first-run setup and `reset-password`)
 - Health: `http://127.0.0.1:29404/health`
 
 Without the built-ins: `uv sync --extra service`, then `uv run --no-sync python -m scuti_mimic.service --dotenv`, and save
@@ -71,7 +71,7 @@ The user is taken from `_meta.requester`, as Armory forwards it.
 
 ## HTTP API
 
-Send `X-Requester-Username` and `X-Internal-Token`. Calls answer 403 until first-run setup is done. `audio` is the recording file as base64.
+Send `X-Requester-Username` and `X-Internal-Token`. `/api` and `/mcp` answer 403 until first-run setup is done, then require a caller token. `audio` is the recording file as base64.
 
 | Route | Body | Reply |
 |---|---|---|

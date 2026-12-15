@@ -47,4 +47,3 @@ Open the studio at `http://127.0.0.1:29404/studio`. The microphone only works on
 | 403 on `/api` or `/mcp` | Complete [admin setup](guide-web-ui.md#admin-setup) first. |
 | 401 | No token, a wrong token, or no `X-Requester-Username`. |
 | No microphone in the studio | Plain http on another host, or framed without permission. Upload a file instead. |
-| Every call answers 403 | First-run setup is not done. Open `/admin/`, enter the setup code from the startup log and choose an admin password. |
