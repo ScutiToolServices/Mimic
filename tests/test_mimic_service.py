@@ -10,15 +10,16 @@ from scuti_mimic.service.app import build_app
 from scuti_mimic.service.config import Settings
 
 from .test_package import FakeCloner, FakeTranscriber, wav
+from tests.ready import ready
 
-ANN = {"X-Requester-Username": "ann"}
-BOB = {"X-Requester-Username": "bob"}
+ANN = {"X-Requester-Username": "ann", "X-Internal-Token": "tok"}
+BOB = {"X-Requester-Username": "bob", "X-Internal-Token": "tok"}
 
 
 @pytest.fixture
 def client(tmp_path):
     factory = lambda: Mimic(FakeCloner(), FakeTranscriber(), voices_dir=tmp_path / "voices")  # noqa: E731
-    with TestClient(build_app(Settings(data_dir=tmp_path), factory)) as test_client:
+    with TestClient(build_app(ready(Settings(data_dir=tmp_path)), factory)) as test_client:
         yield test_client
 
 
@@ -26,7 +27,7 @@ def test_voice_and_speech_are_private(client):
     audio = base64.b64encode(wav(6)).decode()
     body = {"name": "Me", "audio": audio, "consent": True}
     assert client.get("/health").json() == {"ok": True, "ready": True}
-    assert client.post("/api/voices", json=body).status_code == 401
+    assert client.post("/api/voices", json=body).status_code == 401  # no token
     assert client.post("/api/voices", json={**body, "consent": False}, headers=ANN).status_code == 400
     assert client.post("/api/voices", json={**body, "extra": 1}, headers=ANN).status_code == 422
     assert client.post("/api/voices", json=body, headers=ANN).status_code == 200
@@ -45,8 +46,8 @@ def test_voice_and_speech_are_private(client):
 
 def test_reading_routes_and_studio(client):
     audio = base64.b64encode(wav(2)).decode()
-    assert client.get("/api/script?seconds=12").json()["text"]
-    assert client.get("/api/script?seconds=99").status_code == 400
+    assert client.get("/api/script?seconds=12", headers=ANN).json()["text"]
+    assert client.get("/api/script?seconds=99", headers=ANN).status_code == 400
     assert client.post("/api/transcribe", json={"audio": audio}, headers=ANN).json()["text"]
     check = client.post("/api/check", json={"script": "hello from the recording", "audio": audio}, headers=ANN)
     assert check.json()["done"] is True
@@ -57,7 +58,8 @@ def test_reading_routes_and_studio(client):
 
 
 def test_tokens_guard_the_api(tmp_path):
-    settings = Settings(data_dir=tmp_path, admin_password="test-admin")
+    settings = Settings(data_dir=tmp_path)
     with TestClient(build_app(settings, lambda: Mimic(FakeCloner(), FakeTranscriber()))) as client:
-        assert client.get("/api/voices", headers=ANN).status_code == 401
+        # Before setup: /api guarded (403), /health open
+        assert client.get("/api/voices", headers=ANN).status_code == 403  # setup required
         assert client.get("/health").status_code == 200

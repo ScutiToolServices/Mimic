@@ -18,6 +18,7 @@ from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Route
 
 from scuti_tool_common.admin import Backends, Slot, Usage, register, mount_admin
+from scuti_tool_common.admin_auth import AdminAuth
 from scuti_tool_common.identity import owner_from_context
 from scuti_tool_common.middleware import TokenMiddleware
 from scuti_tool_common.runtime import Config
@@ -175,13 +176,10 @@ def build_app(
     config: Config | None = None,
 ) -> Starlette:
     """Build the service. A zero-argument factory can supply a Mimic for this app instance."""
-    if settings.exposed_without_auth:
-        raise ValueError("Mimic refuses to start: an exposed bind requires SERVICE_ADMIN_PASSWORD.")
-    if not settings.admin_password.strip():
-        config = None
-    elif config is None:
+    if config is None:
         config = make_config(settings)
     base, settings = settings, live_settings(settings, config)
+    auth = AdminAuth(base.state_dir)
     backends = Backends(base.state_dir / "backends.json")
     tokens = TokenStore(base.state_dir / "tokens.json", "mimic_")
     usage = Usage()
@@ -401,28 +399,27 @@ def build_app(
     async def download_builtin() -> None:
         await service.download()
 
-    if config is not None:
-        register(
-            mcp,
-            connect=CONNECT,
-            service="Mimic",
-            admin_password=base.admin_password,
-            usage=usage,
-            backends=backends,
-            tokens=tokens,
-            status=status,
-            playground=PLAYGROUND,
-            slots=[
-                Slot(SPEECH_SLOT, "Voice cloning",
-                     "Empty runs the built-in Audio8 model (weights in the data folder's models/audio8). Or a "
-                     "LocalRouter (or compatible) address.", probe_speech, _ADDRESS_HINT, local=True),
-                Slot(TRANSCRIPTION_SLOT, "Transcription",
-                     "Empty runs the built-in Whisper model. Or a LocalRouter (or compatible) or OpenAI.",
-                     probe_transcription, _ADDRESS_HINT, local=True, apis=TRANSCRIPTION_APIS),
-            ],
-            download=download_builtin,
-            config=config,
-        )
+    register(
+        mcp,
+        connect=CONNECT,
+        service="Mimic",
+        auth=auth,
+        usage=usage,
+        backends=backends,
+        tokens=tokens,
+        status=status,
+        playground=PLAYGROUND,
+        slots=[
+            Slot(SPEECH_SLOT, "Voice cloning",
+                 "Empty runs the built-in Audio8 model (weights in the data folder's models/audio8). Or a "
+                 "LocalRouter (or compatible) address.", probe_speech, _ADDRESS_HINT, local=True),
+            Slot(TRANSCRIPTION_SLOT, "Transcription",
+                 "Empty runs the built-in Whisper model. Or a LocalRouter (or compatible) or OpenAI.",
+                 probe_transcription, _ADDRESS_HINT, local=True, apis=TRANSCRIPTION_APIS),
+        ],
+        download=download_builtin,
+        config=config,
+    )
 
     app = mcp.streamable_http_app()
     session_lifespan = app.router.lifespan_context
@@ -430,6 +427,7 @@ def build_app(
     @asynccontextmanager
     async def lifespan(application: Starlette):
         await asyncio.to_thread(store.sweep)
+        await auth.log_setup_code(logging.getLogger(__name__))
 
         async def cleanup():
             while True:
@@ -478,7 +476,6 @@ def build_app(
     app.router.routes.append(Route("/studio/studio.css", endpoint=studio_css, methods=["GET"]))
     app.router.routes.append(Route("/studio", endpoint=studio_html, methods=["GET"]))
 
-    if config is not None:
-        mount_admin(app, override_dir=ICONS_DIR)
-    app.add_middleware(TokenMiddleware, tokens=tokens if base.admin_password.strip() else None)
+    mount_admin(app, override_dir=ICONS_DIR)
+    app.add_middleware(TokenMiddleware, tokens=tokens, auth=auth)
     return app

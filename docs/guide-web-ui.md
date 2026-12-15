@@ -2,7 +2,7 @@
 
 ## Studio (`/studio`)
 
-Enter a username, and a token when the service has an admin password. The token stays in the tab's memory.
+Enter a username and a token. The token stays in the tab's memory.
 
 **Create Impersonator:** read the shown script aloud (recording stops when you finish, or at 29.5 s), or upload a file.
 Check the transcript, name it, confirm the speaker agreed, and save. Your impersonators are listed below.
@@ -12,7 +12,7 @@ Check the transcript, name it, confirm the speaker agreed, and save. Your impers
 
 ## Admin (`/admin/`)
 
-Shown only when `SERVICE_ADMIN_PASSWORD` is set. It has caller tokens, the two model slots (empty runs the built-in;
+On first run, enter the setup code from the startup log and choose an admin password. It has caller tokens, the two model slots (empty runs the built-in;
 an address such as `http://127.0.0.1:29656` uses LocalRouter), OpenAI can take over speech to text only, with a model name; **Download** for built-in weights, settings and usage.
 
 | Setting | Default |
